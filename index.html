@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tactile Grid Generator</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1><i class="fas fa-th"></i> Tactile Grid Generator</h1>
+            <p class="subtitle">Create depth matrices for 3D pixel displays</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Left Panel: Image Upload & Processing -->
+            <div class="left-panel">
+                <div class="card">
+                    <h2><i class="fas fa-upload"></i> Image Upload</h2>
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <p>Drag & drop an image here or click to browse</p>
+                        <input type="file" id="imageInput" accept="image/*" hidden>
+                        <button class="btn btn-secondary" onclick="document.getElementById('imageInput').click()">
+                            Browse Files
+                        </button>
+                    </div>
+                    <div id="imagePreview" class="image-preview"></div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-camera"></i> Stereo Depth Estimation</h2>
+                    <div class="stereo-upload">
+                        <div class="stereo-input">
+                            <div class="upload-area-small" id="leftUploadArea">
+                                <i class="fas fa-arrow-left"></i>
+                                <p>Left Image</p>
+                                <input type="file" id="leftImageInput" accept="image/*" hidden>
+                            </div>
+                            <div class="upload-area-small" id="rightUploadArea">
+                                <i class="fas fa-arrow-right"></i>
+                                <p>Right Image</p>
+                                <input type="file" id="rightImageInput" accept="image/*" hidden>
+                            </div>
+                        </div>
+                        <div class="stereo-previews" id="stereoPreviews">
+                            <div class="stereo-preview">
+                                <canvas id="leftPreviewCanvas" width="150" height="150"></canvas>
+                            </div>
+                            <div class="stereo-preview">
+                                <canvas id="rightPreviewCanvas" width="150" height="150"></canvas>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="disparityRange">Disparity Range:</label>
+                            <div class="range-container">
+                                <input type="range" id="disparityRange" min="8" max="128" step="16" value="32" class="slider">
+                                <span id="disparityValue">32</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="blockSize">Block Size:</label>
+                            <div class="range-container">
+                                <input type="range" id="blockSize" min="3" max="21" step="2" value="5" class="slider">
+                                <span id="blockSizeValue">5</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="smoothness">Smoothness:</label>
+                            <div class="range-container">
+                                <input type="range" id="smoothness" min="0" max="5" value="2" class="slider">
+                                <span id="smoothnessValue">2</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-warning" id = "computeDisparityBtn">
+                            <i class="fas fa-calculator"></i> Compute Depth Map
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-sliders-h"></i> Processing Settings</h2>
+                    <div class="form-group">
+                        <label for="gridSize">Grid Size:</label>
+                        <div class="range-container">
+                            <input type="range" id="gridSize" min="10" max="50" value="30" class="slider">
+                            <span id="gridSizeValue">30×30</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edgeSensitivity">Edge Sensitivity:</label>
+                        <div class="range-container">
+                            <input type="range" id="edgeSensitivity" min="1" max="10" value="5" class="slider">
+                            <span id="sensitivityValue">5</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="minObjectSize">Minimum Object Size:</label>
+                        <div class="range-container">
+                            <input type="range" id="minObjectSize" min="1" max="20" value="5" class="slider">
+                            <span id="minSizeValue">5 px</span>
+                        </div>
+                    </div>
+                    <!-- <button class="btn btn-primary" onclick="processImage()">
+                        <i class="fas fa-bolt"></i> Process Image
+                    </button> -->
+                    <button class="btn btn-primary" id="processImageBtn">
+                        <i class="fas fa-bolt"></i> Process Image
+                    </button>
+                </div>
+            </div>
+
+            
+            <div class="center-panel">
+                <div class="card">
+                    <h2><i class="fas fa-project-diagram"></i> Depth Matrix Visualization</h2>
+                    <div class="canvas-container">
+                        <canvas id="matrixCanvas" width="600" height="600"></canvas>
+                        <div class="canvas-overlay" id="canvasOverlay">
+                            <p>Process an image to see the matrix</p>
+                        </div>
+                    </div>
+                    <div class="canvas-controls">
+                        <button class="btn btn-secondary" id = "clearCanvasBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button class="btn btn-secondary" id = "randomizeDepthsBtn">
+                            <i class="fas fa-random"></i> Randomize Depths
+                        </button>
+                
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-music"></i> Sound Preview</h2>
+                    <div class="sound-controls">
+                        <p>Hover over the matrix to hear depth frequencies</p>
+                        <div class="sound-visualizer">
+                            <div class="sound-bar" id="soundBar"></div>
+                            <div class="sound-info">
+                                <span id="frequencyDisplay">Frequency: 0 Hz</span>
+                                <span id="depthDisplay">Depth: 0%</span>
+                            </div>
+                        </div>
+                        <div class="audio-controls">
+                            <button class="btn btn-small" id="soundToggle">
+                                <i class="fas fa-volume-mute"></i> Sound: Off
+                            </button>
+                            <input type="range" id="volumeControl" min="0" max="100" value="50" class="slider-small">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-mountain"></i> Depth Map Analysis</h2>
+                    <div class="depth-map-container">
+                        <div>
+                            <h3>Disparity Map</h3>
+                            <div class="depth-map-canvas">
+                                <canvas id="fullDisparityCanvas" width="400" height="300"></canvas>
+                            </div>
+                            <div class="depth-map-legend">
+                                <div class="legend-color" style="background: rgb(0, 100, 255);"></div>
+                                <span class="legend-label">Low Disparity (Far)</span>
+                                <div class="legend-color" style="background: rgb(255, 100, 0); margin-left: 20px;"></div>
+                                <span class="legend-label">High Disparity (Near)</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h3>Depth Map</h3>
+                            <div class="depth-map-canvas">
+                                <canvas id="fullDepthCanvas" width="400" height="300"></canvas>
+                            </div>
+                            <div class="depth-map-legend">
+                                <div class="legend-color" style="background: #0000ff;"></div>
+                                <span class="legend-label">Far (0%)</span>
+                                <div class="legend-color" style="background: #00ff00; margin-left: 20px;"></div>
+                                <span class="legend-label">Mid (50%)</span>
+                                <div class="legend-color" style="background: #ff0000; margin-left: 20px;"></div>
+                                <span class="legend-label">Near (100%)</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                        <label for="downsampleMethod">Downsampling Method:</label>
+                        <select id="downsampleMethod" class="dropdown">
+                            <option value="average">Average (Fast)</option>
+                            <option value="smart">Smart (Edge-Aware)</option>
+                        </select>
+                    </div>
+                
+                    
+                    <div class="button-group">
+                        <button class="btn btn-info" id = "processDepthMapBtn">
+                            <i class="fas fa-project-diagram"></i> Apply to Grid
+                        </button>
+                    </div>
+                    </div>
+                </div>
+
+            </div>
+
+            
+            <div class="right-panel">
+                <div class="card">
+                    <h2><i class="fas fa-file-export"></i> Export Settings</h2>
+                    <div class="form-group">
+                        <label for="exportFormat">Export Format:</label>
+                        <select id="exportFormat" class="dropdown">
+                            <option value="csv">CSV (Comma Separated)</option>
+                            <option value="json">JSON</option>
+                            <option value="raw">Raw Matrix</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="depthRange">Depth Range:</label>
+                        <div class="range-container">
+                            <input type="range" id="depthRange" min="1" max="100" value="55" class="slider">
+                            <span id="depthRangeValue">55 mm</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="includeMetadata" checked>
+                            Include metadata in export
+                        </label>
+                    </div>
+                    <button class="btn btn-success" id = "exportMatrixBtn">
+                        <i class="fas fa-file-download"></i> Download Matrix File
+                    </button>
+                    <div class="preview-box">
+                        <h3>Preview:</h3>
+                        <pre id="exportPreview">// Export preview will appear here</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="status-bar">
+            <div class="status-item">
+                <i class="fas fa-info-circle"></i>
+                <span id="statusMessage">Ready to upload an image</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-expand-arrows-alt"></i>
+                <span>Grid: <span id="gridDimensions">30×30</span></span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-clock"></i>
+                <span id="processingTime">Processing: 0ms</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
